@@ -29,19 +29,27 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
       });
       const data = await res.json().catch(() => null);
 
       if (!res.ok) {
         setError(data?.message ?? "Login gagal. Coba lagi.");
-        setLoading(false);
         return;
       }
 
-      router.push("/dashboard"); // ganti ke halaman tujuan setelah login
+      // Simpan token ke cookie jika response mengirim token dalam JSON
+      const token = data?.token ?? data?.accessToken ?? data?.data?.token;
+      if (token) {
+        document.cookie = `token=${token}; path=/; max-age=86400; SameSite=Lax`;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
     } catch {
       setError("Tidak bisa terhubung ke server. Coba lagi.");
+    } finally {
       setLoading(false);
     }
   }

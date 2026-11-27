@@ -10,11 +10,17 @@ export default function LogoutButton() {
   const router = useRouter();
   const [showConfirm, setShowConfirm] = useState(false);
 
-  const handleLogout = () => {
-    // localStorage.removeItem("token"); // aktifkan kalau login-mu pakai token
-    setShowConfirm(false);
-    router.replace("/login");
-  };
+ const handleLogout = async () => {
+  try {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    });
+  } finally {
+    document.cookie = "token=; path=/; max-age=0";
+    window.location.href = "/login";
+  }
+};
 
   return (
     <>

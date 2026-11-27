@@ -1,57 +1,53 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import styles from "./laporan.module.css";
 import dash from "../dashboard/dashboard.module.css";
 import Sidebar from "@/components/dashboard/Sidebar";
 
-const dailyData = [
-  { label: "Sen", value: 12 },
-  { label: "Sel", value: 18 },
-  { label: "Rab", value: 9 },
-  { label: "Kam", value: 22 },
-  { label: "Jum", value: 20 },
-  { label: "Sab", value: 27 },
-  { label: "Min", value: 24 },
-];
+type ChartPoint = { label: string; value: number };
+type CategoryStat = { name: string; percent: number };
+type TopCharm = { name: string; sold: number; icon: string };
 
-const monthlyData = [
-  { label: "Mei", value: 12 },
-  { label: "Jun", value: 15 },
-  { label: "Jul", value: 11 },
-  { label: "Agu", value: 17 },
-  { label: "Sep", value: 16 },
-  { label: "Okt", value: 18 },
-];
+type ReportSummary = {
+  period: string;
+  dailyData: ChartPoint[];
+  monthlyData: ChartPoint[];
+  categories: CategoryStat[];
+  topCharms: TopCharm[];
+};
 
-const categories = [
-  { name: "Charm", percent: 72 },
-  { name: "Link Dasar", percent: 18 },
-  { name: "Kunci", percent: 10 },
-];
-
-const topCharms = [
-  { name: "Bintang Merah", sold: 48, icon: "★" },
-  { name: "XO", sold: 36, icon: "XO" },
-  { name: "Bendera", sold: 30, icon: "⚑" },
-];
-
-const PERIOD = "Oktober 2026";
+const EMPTY_REPORT: ReportSummary = {
+  period: "November 2026",
+  dailyData: [
+    { label: "Sen", value: 0 },
+    { label: "Sel", value: 0 },
+    { label: "Rab", value: 0 },
+    { label: "Kam", value: 0 },
+    { label: "Jum", value: 0 },
+    { label: "Sab", value: 0 },
+    { label: "Min", value: 0 },
+  ],
+  monthlyData: [],
+  categories: [],
+  topCharms: [],
+};
 
 type BarChartProps = {
-  data: { label: string; value: number }[];
+  data: ChartPoint[];
   maxHeight: number;
   chartClass: string;
   small?: boolean;
 };
 
 function BarChart({ data, maxHeight, chartClass, small }: BarChartProps) {
-  const max = Math.max(...data.map((d) => d.value));
+  const max = Math.max(...data.map((d) => d.value), 1);
 
   return (
     <>
       <div className={`${styles.chart} ${chartClass}`}>
         {data.map((d, i) => (
-          <div key={d.label} className={styles.col}>
+          <div key={`${d.label}-${i}`} className={styles.col}>
             <div className={`${styles.val} ${small ? styles.valSmall : ""}`}>
               {d.value}
             </div>
@@ -65,35 +61,35 @@ function BarChart({ data, maxHeight, chartClass, small }: BarChartProps) {
         ))}
       </div>
       <div className={styles.labels}>
-        {data.map((d) => (
-          <span key={d.label}>{d.label}</span>
+        {data.map((d, i) => (
+          <span key={`${d.label}-${i}`}>{d.label}</span>
         ))}
       </div>
     </>
   );
 }
 
-function buildCsv(): string {
-  const sep = ";"; // titik koma agar terbaca rapi di Excel versi Indonesia
+function buildCsv(report: ReportSummary): string {
+  const sep = ";";
   const rows: string[][] = [
     ["Laporan Penjualan Italian Bracelet"],
-    ["Periode", PERIOD],
+    ["Periode", report.period],
     [],
     ["Laporan Harian (jumlah pesanan)"],
     ["Hari", "Jumlah Pesanan"],
-    ...dailyData.map((d) => [d.label, String(d.value)]),
+    ...report.dailyData.map((d) => [d.label, String(d.value)]),
     [],
     ["Laporan Bulanan (Rp juta)"],
     ["Bulan", "Penjualan (Rp juta)"],
-    ...monthlyData.map((d) => [d.label, String(d.value)]),
+    ...report.monthlyData.map((d) => [d.label, String(d.value)]),
     [],
     ["Laporan per Kategori Komponen"],
     ["Kategori", "Persentase (%)"],
-    ...categories.map((c) => [c.name, String(c.percent)]),
+    ...report.categories.map((c) => [c.name, String(c.percent)]),
     [],
     ["Charm Terlaris"],
     ["Nama Charm", "Terjual"],
-    ...topCharms.map((c) => [c.name, String(c.sold)]),
+    ...report.topCharms.map((c) => [c.name, String(c.sold)]),
   ];
 
   return rows
@@ -104,16 +100,35 @@ function buildCsv(): string {
 }
 
 export default function LaporanPage() {
+  const [report, setReport] = useState<ReportSummary>(EMPTY_REPORT);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/reports/summary", { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: ReportSummary | null) => {
+        if (!cancelled && data) setReport(data);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleDownload = () => {
-    // "\uFEFF" = BOM supaya karakter seperti ★ tidak rusak di Excel
-    const blob = new Blob(["\uFEFF" + buildCsv()], {
+    const blob = new Blob(["\uFEFF" + buildCsv(report)], {
       type: "text/csv;charset=utf-8;",
     });
     const url = URL.createObjectURL(blob);
 
+    const slug = report.period.toLowerCase().replace(/\s+/g, "-");
     const link = document.createElement("a");
     link.href = url;
-    link.download = "laporan-penjualan-oktober-2026.csv";
+    link.download = `laporan-penjualan-${slug}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -128,7 +143,7 @@ export default function LaporanPage() {
         <header className={dash.top}>
           <h1>Laporan Penjualan</h1>
           <div className={styles.actions}>
-            <div className={styles.period}>{PERIOD}</div>
+            <div className={styles.period}>{report.period}</div>
             <button className={styles.btn} onClick={handleDownload}>
               Unduh laporan
             </button>
@@ -138,10 +153,10 @@ export default function LaporanPage() {
         <div className={styles.content}>
           <section className={styles.card}>
             <h3 className={styles.cardTitle}>
-              Laporan Harian (jumlah pesanan)
+              Laporan Harian (jumlah pesanan) {loading ? "• Memuat..." : ""}
             </h3>
             <BarChart
-              data={dailyData}
+              data={report.dailyData}
               maxHeight={120}
               chartClass={styles.chartDaily}
             />
@@ -151,7 +166,7 @@ export default function LaporanPage() {
             <section className={styles.card}>
               <h3 className={styles.cardTitle}>Laporan Bulanan (Rp juta)</h3>
               <BarChart
-                data={monthlyData}
+                data={report.monthlyData}
                 maxHeight={95}
                 chartClass={styles.chartMonthly}
                 small
@@ -162,31 +177,39 @@ export default function LaporanPage() {
               <h3 className={styles.cardTitle}>
                 Laporan per Kategori Komponen
               </h3>
-              {categories.map((c) => (
-                <div key={c.name} className={styles.cat}>
-                  <div className={styles.catRow}>
-                    <span>{c.name}</span>
-                    <span>{c.percent}%</span>
+              {report.categories.length === 0 ? (
+                <p className={dash.empty}>Belum ada transaksi komponen.</p>
+              ) : (
+                report.categories.map((c) => (
+                  <div key={c.name} className={styles.cat}>
+                    <div className={styles.catRow}>
+                      <span>{c.name}</span>
+                      <span>{c.percent}%</span>
+                    </div>
+                    <div className={styles.track}>
+                      <div
+                        className={styles.fill}
+                        style={{ width: `${c.percent}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className={styles.track}>
-                    <div
-                      className={styles.fill}
-                      style={{ width: `${c.percent}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
 
               <div className={styles.sub}>Charm terlaris</div>
-              {topCharms.map((c) => (
-                <div key={c.name} className={styles.item}>
-                  <div className={styles.thumb}>{c.icon}</div>
-                  <div>
-                    <b>{c.name}</b>
-                    <small>{c.sold} terjual</small>
+              {report.topCharms.length === 0 ? (
+                <p className={dash.empty}>Belum ada data penjualan.</p>
+              ) : (
+                report.topCharms.map((c) => (
+                  <div key={c.name} className={styles.item}>
+                    <div className={styles.thumb}>{c.icon}</div>
+                    <div>
+                      <b>{c.name}</b>
+                      <small>{c.sold} terjual</small>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </section>
           </div>
         </div>

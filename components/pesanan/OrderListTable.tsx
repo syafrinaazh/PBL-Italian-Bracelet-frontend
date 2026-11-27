@@ -10,30 +10,52 @@ type OrdersListTableProps = {
   onDetail: (o: Order) => void;
 };
 
-function imageOf(name: string) {
-  return komponenList.find((k) => k.name === name)?.image;
+type CharmWithOptionalImage = {
+  name: string;
+  qty: number;
+  image?: string;
+  image_url?: string;
+};
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_BACKEND_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:4000";
+
+function resolveImage(charm: CharmWithOptionalImage) {
+  const raw = (charm.image_url || charm.image || "").trim();
+  if (raw) {
+    if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("/")) {
+      return raw;
+    }
+    return `${API_BASE}/uploads/${raw}`;
+  }
+  return komponenList.find((k) => k.name === charm.name)?.image;
 }
 
 function CharmThumbs({ order }: { order: Order }) {
-  const thumbs = order.charms.flatMap((c) =>
-    Array.from({ length: c.qty }, (_, i) => ({ key: `${c.name}-${i}`, name: c.name }))
-  );
+  const charms = order.charms as CharmWithOptionalImage[];
+  const thumbs = charms.flatMap((c) => {
+    const resolvedSrc = resolveImage(c);
+    return Array.from({ length: c.qty }, (_, i) => ({
+      key: `${c.name}-${i}`,
+      name: c.name,
+      src: resolvedSrc,
+    }));
+  });
 
   return (
     <div className={styles.charmCell}>
-      {thumbs.map((t) => {
-        const src = imageOf(t.name);
-        return (
-          <span key={t.key} className={styles.charmThumb} title={t.name}>
-            {src ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={src} alt={t.name} />
-            ) : (
-              t.name.charAt(0)
-            )}
-          </span>
-        );
-      })}
+      {thumbs.map((t) => (
+        <span key={t.key} className={styles.charmThumb} title={t.name}>
+          {t.src ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={t.src} alt={t.name} />
+          ) : (
+            t.name.charAt(0)
+          )}
+        </span>
+      ))}
       <span className={styles.charmCount}>{order.item}</span>
     </div>
   );
@@ -60,11 +82,18 @@ export default function OrdersListTable({ list, onDetail }: OrdersListTableProps
               <td>{o.id}</td>
               <td>{o.name}</td>
               <td>{o.date}</td>
-              <td><CharmThumbs order={o} /></td>
-              <td>{o.total}</td>
-              <td><StatusBadge status={o.status} /></td>
               <td>
-                <button className={`${styles.detail} ${styles.linkBtn}`} onClick={() => onDetail(o)}>
+                <CharmThumbs order={o} />
+              </td>
+              <td>{o.total}</td>
+              <td>
+                <StatusBadge status={o.status} />
+              </td>
+              <td>
+                <button
+                  className={`${styles.detail} ${styles.linkBtn}`}
+                  onClick={() => onDetail(o)}
+                >
                   Detail
                 </button>
               </td>
@@ -75,3 +104,4 @@ export default function OrdersListTable({ list, onDetail }: OrdersListTableProps
     </div>
   );
 }
+
