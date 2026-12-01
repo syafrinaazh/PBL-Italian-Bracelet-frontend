@@ -134,7 +134,7 @@ export default function ComponentForm({ onSubmit, onCancel }: ComponentFormProps
         id="kImage"
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        className={styles.fInput}
+        className={styles.fFile}
         onChange={handleFile}
       />
       {preview && (

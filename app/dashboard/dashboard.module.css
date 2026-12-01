@@ -691,3 +691,57 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== Input pilih file ===== */
+.fFile {
+  display: block;
+  width: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  color: #495057;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.fFile::file-selector-button {
+  margin-right: 12px;
+  padding: 10px 16px;
+  background: #e9ecef;
+  color: #212529;
+  border: 0;
+  border-right: 1px solid #ced4da;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fFile::file-selector-button:hover {
+  background: #dee2e6;
+}
+
+/* ===== Tombol silang popup (selalu pas di tengah) ===== */
+.mClose {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0;
+  font-size: 0;
+}
+
+.mClose::before,
+.mClose::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: #5a3a32;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.mClose::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
