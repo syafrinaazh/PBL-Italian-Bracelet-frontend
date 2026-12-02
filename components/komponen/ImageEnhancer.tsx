@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useState } from "react";
 
 type Props = {
   onChange: (file: File | null) => void; // file final yang dikirim ke form
@@ -330,7 +330,6 @@ async function blobToCanvas(blob: Blob): Promise<{ canvas: HTMLCanvasElement; da
 // Komponen
 // ---------------------------------------------------------------------------
 export default function ImageEnhancer({ onChange }: Props) {
-  const inputId = useId();
   const [original, setOriginal] = useState<File | null>(null);
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [enhancedFile, setEnhancedFile] = useState<File | null>(null);
@@ -338,12 +337,26 @@ export default function ImageEnhancer({ onChange }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [warning, setWarning] = useState("");
+  const [inputKey, setInputKey] = useState(0); // untuk mengosongkan input file
+
+  // bersihkan alamat sementara saat diganti / komponen ditutup
+  useEffect(() => {
+    return () => {
+      if (originalUrl) URL.revokeObjectURL(originalUrl);
+    };
+  }, [originalUrl]);
+  useEffect(() => {
+    return () => {
+      if (enhancedUrl) URL.revokeObjectURL(enhancedUrl);
+    };
+  }, [enhancedUrl]);
 
   const resetAll = () => {
     setOriginal(null);
     setOriginalUrl(null);
     setEnhancedFile(null);
     setEnhancedUrl(null);
+    setInputKey((k) => k + 1);
     onChange(null);
   };
 
@@ -377,7 +390,7 @@ export default function ImageEnhancer({ onChange }: Props) {
       onChange(file);
     } else {
       onChange(null);
-      setWarning("Foto lebih dari 2 MB. Klik “Hapus background” dulu supaya ukurannya diperkecil.");
+      setWarning("Foto lebih dari 2 MB. Klik “Perjelas foto dengan AI” dulu supaya ukurannya diperkecil.");
     }
 
     measureSharpness(file)
@@ -443,57 +456,43 @@ export default function ImageEnhancer({ onChange }: Props) {
   };
 
   return (
-    <div className="space-y-3">
-      <label
-        htmlFor={inputId}
-        className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-[#d9bdb7] bg-[#fbf3f1] px-4 py-6 text-center transition hover:border-[#4a2c2a] hover:bg-[#f7e9e6]"
-      >
-        <span className="text-sm font-medium text-[#4a2c2a]">
-          {original ? "Ganti foto" : "Pilih foto"}
-        </span>
-        <span className="max-w-full truncate text-xs text-gray-500">
-          {original ? original.name : "JPG, PNG, atau WEBP · maks. 10 MB"}
-        </span>
-      </label>
+    <div className="space-y-2">
+      {/* Input file biasa ("Choose File") */}
       <input
-        id={inputId}
+        key={inputKey}
         type="file"
-        className="sr-only"
         accept="image/jpeg,image/png,image/webp"
-        capture="environment" // di HP langsung membuka kamera belakang; di desktop diabaikan
         onChange={handleSelect}
+        className="block w-full cursor-pointer rounded-lg border border-[#e4d3cf] bg-white text-sm text-[#4a2c2a] file:mr-3 file:cursor-pointer file:border-0 file:bg-[#f1e8e6] file:px-4 file:py-3 file:text-sm file:text-[#4a2c2a] hover:file:bg-[#eadcd9]"
       />
 
-      {originalUrl && !enhancedUrl && (
-        <div className="space-y-2">
-          <img src={originalUrl} alt="Foto asli" className="h-40 rounded-lg object-contain" />
-          <button
-            type="button"
-            onClick={handleEnhance}
-            disabled={loading}
-            className="rounded-lg bg-[#4a2c2a] px-4 py-2 text-white disabled:opacity-50"
-          >
-            {loading ? "Memproses..." : "✨ Hapus background"}
-          </button>
-          {loading && (
-            <p className="text-xs text-gray-500">
-              Foto sedang dirapikan di server. Proses pertama bisa memakan waktu agak lama.
-            </p>
-          )}
-        </div>
-      )}
+      {/* Tombol AI */}
+      <button
+        type="button"
+        onClick={handleEnhance}
+        disabled={!original || loading}
+        className="w-full rounded-lg border border-[#4a2c2a] bg-white px-4 py-2.5 text-sm text-[#4a2c2a] transition hover:bg-[#f7e9e6] disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {loading ? "Memproses..." : "✦ Perjelas foto dengan AI"}
+      </button>
+      <p className="text-center text-[11px] text-gray-500">
+        {loading
+          ? "Foto sedang dirapikan di server. Proses pertama bisa agak lama."
+          : "Latar dibersihkan, warna dan detail dipertajam"}
+      </p>
 
-      {enhancedUrl && (
-        <div className="space-y-2">
+      {/* Perbandingan setelah diproses */}
+      {enhancedUrl && originalUrl && (
+        <div className="space-y-2 pt-1">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="mb-1 text-sm text-gray-500">Asli</p>
-              <img src={originalUrl!} alt="Asli" className="h-40 w-full rounded-lg object-contain" />
+              <p className="mb-1 text-xs text-gray-500">Asli</p>
+              <img src={originalUrl} alt="Asli" className="h-36 w-full rounded-lg object-contain" />
             </div>
             <div>
-              <p className="mb-1 text-sm text-gray-500">Hasil AI</p>
+              <p className="mb-1 text-xs text-gray-500">Hasil AI</p>
               <div
-                className="flex h-40 w-full items-center justify-center rounded-lg border"
+                className="flex h-36 w-full items-center justify-center rounded-lg border"
                 style={{ background: CARD_BG }}
               >
                 <img src={enhancedUrl} alt="Hasil" className="h-[85%] w-auto object-contain" />
@@ -501,7 +500,11 @@ export default function ImageEnhancer({ onChange }: Props) {
             </div>
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={useEnhanced} className="rounded-lg bg-[#4a2c2a] px-3 py-1.5 text-sm text-white">
+            <button
+              type="button"
+              onClick={useEnhanced}
+              className="rounded-lg bg-[#4a2c2a] px-3 py-1.5 text-sm text-white"
+            >
               Pakai hasil AI
             </button>
             <button type="button" onClick={useOriginal} className="rounded-lg border px-3 py-1.5 text-sm">

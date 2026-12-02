@@ -18,76 +18,12 @@ const PILL_CLASS: Record<string, string> = {
   Selesai: styles.pillSelesai,
 };
 
-type ApiOrderItem = {
-  product_id?: number | null;
-  product_name?: string;
-  qty?: number;
-  price?: number | string;
-  image?: string | null;
-  image_url?: string | null;
-};
-
-type ApiOrder = {
-  id: number | string;
-  customer_name?: string;
-  phone?: string | null;
-  address?: string | null;
-  payment?: string | null;
-  status?: string | null;
-  total?: number | string;
-  created_at?: string;
-  items?: ApiOrderItem[];
-};
-
 type ProductOption = {
   id: number;
   name: string;
   price: number;
   stock: number;
 };
-
-function formatRupiah(num: number): string {
-  return "Rp" + Math.round(num).toLocaleString("id-ID");
-}
-
-function formatTanggal(raw?: string): string {
-  if (!raw) return "-";
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return String(raw);
-  return d.toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function mapApiOrder(o: ApiOrder): Order {
-  const items = Array.isArray(o.items) ? o.items : [];
-  const charms = items.map((it) => ({
-    name: String(it.product_name ?? "Komponen"),
-    qty: Number(it.qty ?? 1),
-    image: it.image ?? undefined,
-    image_url: it.image_url ?? undefined,
-  }));
-  const itemSummary =
-    charms.length > 0
-      ? charms.map((c) => `${c.name} (${c.qty})`).join(", ")
-      : "Komponen Gelang";
-  const totalNum = Number(o.total ?? 0);
-
-  return {
-    id: String(o.id),
-    name: String(o.customer_name ?? "Pelanggan"),
-    date: formatTanggal(o.created_at),
-    item: itemSummary,
-    total: formatRupiah(totalNum),
-    status: String(o.status ?? "Baru"),
-    phone: String(o.phone ?? "-"),
-    address: String(o.address ?? "-"),
-    payment: String(o.payment ?? "Transfer BCA"),
-    charms,
-  };
-}
 
 export default function PesananPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -114,8 +50,11 @@ export default function PesananPage() {
       const res = await fetch("/api/orders", { credentials: "include" });
       if (!res.ok) return;
       const json = await res.json();
-      const list: ApiOrder[] = Array.isArray(json?.data) ? json.data : [];
-      setOrders(list.map(mapApiOrder));
+      // Backend sudah mengirim data dalam bentuk yang siap dipakai tampilan
+      // (id, name, date, item, total, status, phone, address, payment, charms),
+      // jadi tidak perlu diubah lagi di sini.
+      const list: Order[] = Array.isArray(json?.data) ? json.data : [];
+      setOrders(list);
     } finally {
       setLoading(false);
     }
