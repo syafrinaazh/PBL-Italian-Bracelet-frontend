@@ -763,3 +763,46 @@
 .mClose::after {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
+
+.top {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .dash { flex-direction: row; }
+
+  .sidebar {
+    width: 150px;
+    height: 100vh;
+    align-self: flex-start;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 20px 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .brand { margin-bottom: 24px; white-space: normal; }
+  .menuToggle { display: none; }
+
+  .drawerBody {
+    display: flex;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .logout { margin-top: auto; }
+  .main { width: auto; flex: 1; }
+}
+
+/* Layar sangat sempit: sidebar dirampingkan, kartu jadi satu kolom */
+@media (max-width: 600px) {
+  .sidebar { width: 112px; padding: 16px 8px; }
+  .brand { font-size: 9px; letter-spacing: .08em; }
+  .nav a, .logout { font-size: 11px; padding: 9px 8px; }
+  .main, .main:has(.compGrid) { padding: 12px; }
+  .stats, .compGrid { grid-template-columns: minmax(0, 1fr); }
+}
