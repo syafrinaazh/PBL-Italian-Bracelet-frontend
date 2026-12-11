@@ -6,7 +6,7 @@ type Props = {
   onChange: (file: File | null) => void; // file final yang dikirim ke form
 };
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+const API_URL = "";
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE = 10 * 1024 * 1024; // batas foto yang dipilih
 const MAX_OUTPUT_SIZE = 2 * 1024 * 1024; // batas hasil akhir (batas backend)
