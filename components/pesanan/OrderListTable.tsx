@@ -17,18 +17,13 @@ type CharmWithOptionalImage = {
   image_url?: string;
 };
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_BACKEND_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:4000";
-
 function resolveImage(charm: CharmWithOptionalImage) {
   const raw = (charm.image_url || charm.image || "").trim();
   if (raw) {
     if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("/")) {
       return raw;
     }
-    return `${API_BASE}/uploads/${raw}`;
+    return `/api/uploads/${raw}`;
   }
   return komponenList.find((k) => k.name === charm.name)?.image;
 }
@@ -104,4 +99,3 @@ export default function OrdersListTable({ list, onDetail }: OrdersListTableProps
     </div>
   );
 }
-

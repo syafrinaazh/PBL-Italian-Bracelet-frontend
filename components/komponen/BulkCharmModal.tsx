@@ -4,7 +4,7 @@ import { useState } from "react";
 import SmartCharmSplitter, { BulkItem } from "./SmartCharmSplitter";
 
 // SESUAIKAN: alamat endpoint simpan komponen di backend kamu
-const API_URL = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"}/api/komponen`;
+const API_URL = "/api/komponen";
 
 type Props = {
   open: boolean;

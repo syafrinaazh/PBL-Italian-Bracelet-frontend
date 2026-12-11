@@ -7,7 +7,7 @@ import Sidebar from "@/components/dashboard/Sidebar";
 
 type ChartPoint = { label: string; value: number };
 type CategoryStat = { name: string; percent: number };
-type TopCharm = { name: string; sold: number; icon: string };
+type TopCharm = { name: string; sold: number; icon: string; image?: string };
 
 type ReportSummary = {
   period: string;
@@ -18,16 +18,10 @@ type ReportSummary = {
 };
 
 const EMPTY_REPORT: ReportSummary = {
-  period: "November 2026",
-  dailyData: [
-    { label: "Sen", value: 0 },
-    { label: "Sel", value: 0 },
-    { label: "Rab", value: 0 },
-    { label: "Kam", value: 0 },
-    { label: "Jum", value: 0 },
-    { label: "Sab", value: 0 },
-    { label: "Min", value: 0 },
-  ],
+  period: "-",
+  dailyData: ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map(
+    (label) => ({ label, value: 0 })
+  ),
   monthlyData: [],
   categories: [],
   topCharms: [],
@@ -110,6 +104,7 @@ export default function LaporanPage() {
       .then((data: ReportSummary | null) => {
         if (!cancelled && data) setReport(data);
       })
+      .catch((err) => console.error("Gagal memuat laporan:", err))
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -157,7 +152,7 @@ export default function LaporanPage() {
             </h3>
             <BarChart
               data={report.dailyData}
-              maxHeight={120}
+              maxHeight={200}
               chartClass={styles.chartDaily}
             />
           </section>
@@ -167,7 +162,7 @@ export default function LaporanPage() {
               <h3 className={styles.cardTitle}>Laporan Bulanan (Rp juta)</h3>
               <BarChart
                 data={report.monthlyData}
-                maxHeight={95}
+                maxHeight={165}
                 chartClass={styles.chartMonthly}
                 small
               />
@@ -202,7 +197,19 @@ export default function LaporanPage() {
               ) : (
                 report.topCharms.map((c) => (
                   <div key={c.name} className={styles.item}>
-                    <div className={styles.thumb}>{c.icon}</div>
+                    <div className={styles.thumb}>
+                      {c.image ? (
+                        <img
+                          src={c.image}
+                          alt={c.name}
+                          width={36}
+                          height={36}
+                          style={{ objectFit: "contain" }}
+                        />
+                      ) : (
+                        c.icon
+                      )}
+                    </div>
                     <div>
                       <b>{c.name}</b>
                       <small>{c.sold} terjual</small>
