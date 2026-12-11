@@ -1,16 +1,18 @@
 "use client";
 
+// Sebelum dipakai, install di folder frontend:
+//   npm i @imgly/background-removal
+
 import { useEffect, useState } from "react";
 
 type Props = {
   onChange: (file: File | null) => void; // file final yang dikirim ke form
 };
 
-const API_URL = "";
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE = 10 * 1024 * 1024; // batas foto yang dipilih
 const MAX_OUTPUT_SIZE = 2 * 1024 * 1024; // batas hasil akhir (batas backend)
-const MAX_INPUT = 1600; // sisi terpanjang foto yang dikirim ke server
+const MAX_INPUT = 1600; // sisi terpanjang foto yang diproses (turunkan ke 1280 kalau terasa lambat)
 const MAX_OUTPUT = 1000; // sisi maksimal hasil akhir (px)
 const MIN_OUTPUT = 400; // sisi minimal hasil akhir (px)
 const MAX_UPSCALE = 3; // charm tidak diperbesar lebih dari ini (lebih dari itu cuma makin soft)
@@ -58,7 +60,7 @@ async function measureSharpness(file: File): Promise<number> {
 }
 
 // ---------------------------------------------------------------------------
-// Perkecil foto sebelum dikirim ke server (JPEG supaya ringan)
+// Perkecil foto sebelum diproses (JPEG supaya ringan)
 // ---------------------------------------------------------------------------
 async function resizeInput(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
@@ -87,27 +89,12 @@ async function resizeInput(file: File): Promise<Blob> {
 }
 
 // ---------------------------------------------------------------------------
-// Kirim ke backend, terima PNG transparan (background sudah dihapus)
+// Hapus background langsung di browser (tanpa server), hasil PNG transparan
 // ---------------------------------------------------------------------------
-async function enhanceOnServer(input: Blob): Promise<Blob> {
-  const fd = new FormData();
-  fd.append("file", input, "foto.jpg");
-
-  const res = await fetch(`${API_URL}/api/enhance`, {
-    method: "POST",
-    body: fd,
-    credentials: "include",
-  });
-
-  if (!res.ok) {
-    let msg = "Gagal memproses foto di server";
-    try {
-      const data = await res.json();
-      if (data?.message) msg = data.message;
-    } catch {}
-    throw new Error(msg);
-  }
-  return await res.blob();
+async function removeBackgroundInBrowser(input: Blob): Promise<Blob> {
+  // import dinamis supaya tidak ikut diproses di server saat build
+  const { removeBackground } = await import("@imgly/background-removal");
+  return await removeBackground(input, { output: { format: "image/png" } });
 }
 
 // ---------------------------------------------------------------------------
@@ -411,7 +398,7 @@ export default function ImageEnhancer({ onChange }: Props) {
 
     try {
       const input = await resizeInput(original);
-      const cutout = await enhanceOnServer(input); // PNG transparan dari server
+      const cutout = await removeBackgroundInBrowser(input); // PNG transparan dari browser
 
       // Rapikan lagi di browser: buang noise, crop pas ke charm,
       // taruh presisi di tengah, perbesar bertahap, pertajam.
@@ -435,7 +422,7 @@ export default function ImageEnhancer({ onChange }: Props) {
       setError(
         err instanceof Error && err.message
           ? err.message
-          : "Gagal memproses foto. Pastikan server backend menyala."
+          : "Gagal memproses foto. Coba lagi atau pakai foto lain."
       );
     } finally {
       setLoading(false);
@@ -477,7 +464,7 @@ export default function ImageEnhancer({ onChange }: Props) {
       </button>
       <p className="text-center text-[11px] text-gray-500">
         {loading
-          ? "Foto sedang dirapikan di server. Proses pertama bisa agak lama."
+          ? "Foto sedang dirapikan di browser. Pertama kali bisa 30-60 detik karena model AI diunduh."
           : "Latar dibersihkan, warna dan detail dipertajam"}
       </p>
 
