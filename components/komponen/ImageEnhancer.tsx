@@ -321,6 +321,7 @@ export default function ImageEnhancer({ onChange }: Props) {
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [enhancedFile, setEnhancedFile] = useState<File | null>(null);
   const [enhancedUrl, setEnhancedUrl] = useState<string | null>(null);
+  const [choice, setChoice] = useState<"ai" | "original">("ai"); // pilihan yang sedang aktif
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [warning, setWarning] = useState("");
@@ -343,6 +344,7 @@ export default function ImageEnhancer({ onChange }: Props) {
     setOriginalUrl(null);
     setEnhancedFile(null);
     setEnhancedUrl(null);
+    setChoice("ai");
     setInputKey((k) => k + 1);
     onChange(null);
   };
@@ -369,6 +371,7 @@ export default function ImageEnhancer({ onChange }: Props) {
       return;
     }
 
+    setChoice("original");
     setOriginal(file);
     setOriginalUrl(URL.createObjectURL(file));
 
@@ -417,6 +420,7 @@ export default function ImageEnhancer({ onChange }: Props) {
       setEnhancedFile(file);
       setEnhancedUrl(URL.createObjectURL(file));
       onChange(file); // otomatis pakai hasil AI
+      setChoice("ai");
     } catch (err) {
       console.error(err);
       setError(
@@ -435,12 +439,17 @@ export default function ImageEnhancer({ onChange }: Props) {
       return;
     }
     setError("");
+    setChoice("original");
     onChange(original);
   };
   const useEnhanced = () => {
     setError("");
+    setChoice("ai");
     onChange(enhancedFile);
   };
+
+  const activeBtn = "border-[#4a2c2a] bg-[#4a2c2a] text-white";
+  const idleBtn = "border-[#e4d3cf] bg-white text-[#4a2c2a] hover:bg-[#f7e9e6]";
 
   return (
     <div className="space-y-2">
@@ -490,12 +499,22 @@ export default function ImageEnhancer({ onChange }: Props) {
             <button
               type="button"
               onClick={useEnhanced}
-              className="rounded-lg bg-[#4a2c2a] px-3 py-1.5 text-sm text-white"
+              aria-pressed={choice === "ai"}
+              className={`rounded-lg border px-3 py-1.5 text-sm transition ${
+                choice === "ai" ? activeBtn : idleBtn
+              }`}
             >
-              Pakai hasil AI
+              {choice === "ai" ? "✓ " : ""}Pakai hasil AI
             </button>
-            <button type="button" onClick={useOriginal} className="rounded-lg border px-3 py-1.5 text-sm">
-              Pakai foto asli
+            <button
+              type="button"
+              onClick={useOriginal}
+              aria-pressed={choice === "original"}
+              className={`rounded-lg border px-3 py-1.5 text-sm transition ${
+                choice === "original" ? activeBtn : idleBtn
+              }`}
+            >
+              {choice === "original" ? "✓ " : ""}Pakai foto asli
             </button>
           </div>
         </div>
