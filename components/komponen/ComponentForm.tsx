@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useRef, useState, FormEvent } from "react";
 import styles from "@/app/dashboard/dashboard.module.css";
 import type { Komponen } from "@/types/komponen";
 import ImageEnhancer from "./ImageEnhancer";
 
 type ComponentFormProps = {
-  onSubmit: (data: Omit<Komponen, "id">, imageFile: File | null) => void;
+  onSubmit: (
+    data: Omit<Komponen, "id">,
+    imageFile: File | null
+  ) => void | Promise<void>;
   onCancel: () => void;
 };
 
@@ -17,9 +20,12 @@ export default function ComponentForm({ onSubmit, onCancel }: ComponentFormProps
   const [stock, setStock] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false); // penjaga instan: klik kedua langsung ditolak
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (savingRef.current) return;
 
     const priceNum = Number(price);
     const stockNum = Number(stock);
@@ -38,10 +44,20 @@ export default function ComponentForm({ onSubmit, onCancel }: ComponentFormProps
     }
 
     setError("");
-    onSubmit(
-      { name: name.trim(), category, price: priceNum, stock: stockNum },
-      imageFile
-    );
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await onSubmit(
+        { name: name.trim(), category, price: priceNum, stock: stockNum },
+        imageFile
+      );
+    } catch (err) {
+      console.error(err);
+      setError("Gagal menyimpan komponen. Coba lagi.");
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   }
 
   return (
@@ -53,6 +69,7 @@ export default function ComponentForm({ onSubmit, onCancel }: ComponentFormProps
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="Contoh: Bunga Matahari"
+        disabled={saving}
       />
 
       <label className={styles.fLabel} htmlFor="kCat">Kategori</label>
@@ -61,6 +78,7 @@ export default function ComponentForm({ onSubmit, onCancel }: ComponentFormProps
         className={styles.fInput}
         value={category}
         onChange={(e) => setCategory(e.target.value)}
+        disabled={saving}
       >
         <option>Charm</option>
         <option>Tali</option>
@@ -78,6 +96,7 @@ export default function ComponentForm({ onSubmit, onCancel }: ComponentFormProps
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder="25000"
+            disabled={saving}
           />
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -90,6 +109,7 @@ export default function ComponentForm({ onSubmit, onCancel }: ComponentFormProps
             value={stock}
             onChange={(e) => setStock(e.target.value)}
             placeholder="40"
+            disabled={saving}
           />
         </div>
       </div>
@@ -100,11 +120,16 @@ export default function ComponentForm({ onSubmit, onCancel }: ComponentFormProps
       {error && <p className={styles.fError}>{error}</p>}
 
       <div className={styles.fActions}>
-        <button type="button" className={styles.btnGhost} onClick={onCancel}>
+        <button
+          type="button"
+          className={styles.btnGhost}
+          onClick={onCancel}
+          disabled={saving}
+        >
           Batal
         </button>
-        <button type="submit" className={styles.btnPrimary}>
-          Simpan
+        <button type="submit" className={styles.btnPrimary} disabled={saving}>
+          {saving ? "Menyimpan..." : "Simpan"}
         </button>
       </div>
     </form>
