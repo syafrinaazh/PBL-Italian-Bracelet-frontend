@@ -79,4 +79,5 @@ export const menu = [
   { href: "/komponen", label: "Komponen" },
   { href: "/pesanan", label: "Pesanan" },
   { href: "/laporan", label: "Laporan" },
+  { href: "/insight-ai", label: "Insight AI" },
 ];

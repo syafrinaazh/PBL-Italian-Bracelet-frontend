@@ -29,5 +29,6 @@ export async function proxy(req: NextRequest) {
 
 // Halaman yang dijaga. Kalau nanti ada halaman admin lain, tambahkan di sini.
 export const config = {
-  matcher: ['/dashboard/:path*', '/login'],
+matcher: ['/dashboard/:path*', '/insight-ai/:path*', '/login'],
+
 };
